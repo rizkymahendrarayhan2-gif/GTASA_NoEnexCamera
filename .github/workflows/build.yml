@@ -3,7 +3,8 @@ name: Build No Enex Camera ARM64
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
@@ -12,11 +13,13 @@ jobs:
       - name: Checkout plugin
         uses: actions/checkout@v4
 
-      - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android NDK
-        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018"
+        run: sdkmanager --install "ndk;27.2.12479018"
 
       - name: Fetch AML headers and PSDK
         run: |
