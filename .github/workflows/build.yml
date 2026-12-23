@@ -1,0 +1,40 @@
+name: Build No Enex Camera ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v4
+
+      - name: Set up Android NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Fetch AML headers and PSDK
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git external/aml
+          git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git external/psdk
+          cp -R external/aml/mod ./mod
+          cp -R external/psdk/aml-psdk ./aml-psdk
+
+      - name: Build ARM64 plugin
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk
+          test -f libs/arm64-v8a/libnoenexcamera64.so
+          file libs/arm64-v8a/libnoenexcamera64.so
+
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: libnoenexcamera64
+          path: libs/arm64-v8a/libnoenexcamera64.so
