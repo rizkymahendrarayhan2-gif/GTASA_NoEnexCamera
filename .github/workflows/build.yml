@@ -12,11 +12,11 @@ jobs:
       - name: Checkout plugin
         uses: actions/checkout@v4
 
-      - name: Set up Android NDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
-      - name: Install NDK
-        run: sdkmanager "ndk;27.2.12479018"
+      - name: Install Android NDK
+        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.2.12479018"
 
       - name: Fetch AML headers and PSDK
         run: |
@@ -26,15 +26,15 @@ jobs:
           cp -R external/psdk/aml-psdk ./aml-psdk
 
       - name: Build ARM64 plugin
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
           "$ANDROID_HOME/ndk/27.2.12479018/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk
-          test -f libs/arm64-v8a/libnoenexcamera64.so
+          test -s libs/arm64-v8a/libnoenexcamera64.so
           file libs/arm64-v8a/libnoenexcamera64.so
+          readelf -h libs/arm64-v8a/libnoenexcamera64.so | grep -E 'Class:|Machine:'
 
       - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
           name: libnoenexcamera64
           path: libs/arm64-v8a/libnoenexcamera64.so
+          if-no-files-found: error
